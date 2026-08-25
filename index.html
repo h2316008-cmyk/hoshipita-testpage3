@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天球観測シミュレーター</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        #moon-draw-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+        #moon-draw-content {
+            background: #111;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #444;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #fff;
+            max-width: 95vw;
+            max-height: 95vh;
+            overflow: auto;
+        }
+        #moon-canvas-container {
+            position: relative;
+            width: 15cm;
+            height: 15cm;
+            background-color: #000;
+            border: 2px solid #555;
+            margin: 15px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            touch-action: none;
+        }
+        #moon-canvas-guide {
+            position: absolute;
+            width: 12cm;
+            height: 12cm;
+            border: 2px dashed rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            pointer-events: none;
+            box-sizing: border-box;
+        }
+        #moon-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 15cm;
+            height: 15cm;
+            cursor: crosshair;
+            touch-action: none;
+        }
+        .moon-btn-group {
+            display: flex;
+            gap: 15px;
+        }
+        .moon-btn-group button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            border: none;
+        }
+        #btn-moon-confirm {
+            background-color: #ffeb3b;
+            color: #000;
+            font-weight: bold;
+        }
+        #btn-moon-clear {
+            background-color: #555;
+            color: #fff;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="bt-connection-frame"></div>
+
+    <canvas id="main"></canvas>
+
+    <!-- 追加: クラスコード入力モーダル -->
+    <div id="class-code-overlay">
+        <div id="class-code-content">
+            <h2>クラスコードを入力してください</h2>
+            <p>4桁の数字を入力すると同じクラスの記録を共有できます。</p>
+            <input type="text" id="class-code-input" maxlength="4" placeholder="例: 1234">
+            <div style="margin-top:20px;">
+                <button id="class-code-btn">決定</button>
+                <button id="class-code-skip-btn">スキップ</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mode-select-overlay">
+        <div id="mode-select-content">
+            <h2>観測モードを選択してください</h2>
+            <div class="mode-buttons">
+                <button id="btn-mode-sun">太陽モード</button>
+                <button id="btn-mode-moon">月モード</button>
+                <button id="btn-mode-celestial">天体モード</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="moon-draw-modal" style="display:none;">
+        <div id="moon-draw-content">
+            <h3>月の形を描いてください</h3>
+            <div id="moon-canvas-container">
+                <div id="moon-canvas-guide"></div>
+                <canvas id="moon-canvas" width="512" height="512"></canvas>
+            </div>
+            <div class="moon-btn-group">
+                <button id="btn-moon-clear">描き直す</button>
+                <button id="btn-moon-confirm">月の形を決定する</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="celestial-select-modal">
+        <div class="celestial-modal-content">
+            <h3>観測する天体を選択してください</h3>
+            <div class="celestial-buttons">
+                <button class="btn-celestial" data-target="vega">ベガ</button>
+                <button class="btn-celestial" data-target="deneb">デネブ</button>
+                <button class="btn-celestial" data-target="altair">アルタイル</button>
+                <!-- 追加: アンタレス -->
+                <button class="btn-celestial" data-target="antares">アンタレス</button>
+                <button class="btn-celestial" data-target="polaris">北極星</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="ui-container">
+        <button id="connectBtn">micro:bitに接続</button>
+        <button id="modeBtn" style="display:none;">モード: センサー</button>
+        <button id="calibBtn" style="display:none;">キャリブレーションを開始する</button>
+    </div>
+
+    <div id="top-right-info">
+        <div class="action-buttons">
+            <button id="resetBtn">やり直す</button>
+            <!-- 追加: 共有するボタン -->
+            <button id="shareBtn" style="display:none;">共有する</button>
+        </div>
+        <div id="date"></div>
+        <div id="clock"></div>
+    </div>
+
+    <div id="crosshair-labels">
+        <div id="label-azimuth">北 0.0°</div>
+        <div id="label-elevation">0.0°</div>
+        <div id="status-message" style="display:none;"></div>
+    </div>
+
+    <!-- 追加: 共有モード時のタイムスライダー -->
+    <div id="shared-time-slider-container" style="display:none;">
+        <div id="shared-time-display">--/--/-- --:--</div>
+        <input type="range" id="shared-time-slider" min="0" max="100" value="50">
+    </div>
+
+    <div id="tooltip"></div>
+
+    <div id="prompt-modal">
+        <div id="prompt-content">
+            <h3 id="prompt-msg">メッセージ</h3>
+            <input type="text" id="prompt-input" autocomplete="off">
+            <div style="margin-top: 20px;">
+                <button id="prompt-ok">決定</button>
+                <button id="prompt-cancel">キャンセル</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/three@0.142.0/build/three.min.js"></script>
+    <script src="https://unpkg.com/three@0.142.0/examples/js/controls/OrbitControls.js"></script>
+    <script type="module" src="js/main.js"></script>
+</body>
+
+</html>

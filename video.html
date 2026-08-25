@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR天球観測機 - micro:bit連携</title>
+    <link rel="stylesheet" href="css/video.css">
+</head>
+<body>
+    <video id="video" autoplay playsinline muted></video>
+    
+    <canvas id="main"></canvas>
+    
+    <button id="connectBtn">micro:bit 接続</button>
+
+    <div id="top-right-info">
+        <div id="date"></div>
+        <div id="clock"></div>
+    </div>
+
+    <div id="crosshair-labels">
+        <div id="label-azimuth"></div>
+        <div id="label-elevation"></div>
+    </div>
+
+    <script src="https://unpkg.com/three@0.142.0/build/three.min.js"></script>
+    <script src="https://unpkg.com/three@0.142.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="js/video.js"></script>
+</body>
+</html>
